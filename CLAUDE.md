@@ -24,6 +24,14 @@ Wrong-but-plausible claims are the main risk, so: every claim traces to evidence
 6. **One file per contribution.** Never append to a shared file (the only exception is `wiki/log.md` during review). This is what prevents merge conflicts.
 7. **Offer to ship what you wrote.** After you create any new `raw/` or `_inbox/` file, list the new files and **ask the user** whether to commit, pull and push them (per the team's git workflow). Do it only on a yes; never push on your own. Typical: `git add raw _inbox && git commit -m "wiki: <slug>" && git pull --rebase && git push`. Remind them to skim the files for secrets and local-only paths first. Headless runs: don't ask, leave the files uncommitted unless your task says otherwise.
 
+## What is worth capturing (significance bar, grouping, cap)
+The wiki exists so that the next teammate or agent **works better**, not to record everything we know. Capture a candidate only if it passes this test: *would a new teammate, or an agent starting fresh tomorrow, act differently or avoid a mistake because of it?* Good candidates: how something actually works when that is non-obvious, gotchas and failure modes (with the fix), the correct command or procedure, what a term means, where something lives, a constraint or decision and its reason.
+Skip: trivia; one-off state (today's queue counts, a transient error); anything obvious from `--help` or the code in front of you; things already in the wiki; session-specific detail.
+
+- **Group by target page.** One inbox entry per target page; put several related facts as bullets under its "Proposed change". Never one entry per fact.
+- **Cap: at most 7 inbox entries per session (or per ingest run).** If you have more candidates, file the 7 most useful and list the rest as one-line bullets in your chat summary, so the user can ask for any of them. Do not save `raw/` evidence for candidates you drop.
+- Run the **teammate test** (see `wiki-capture`) before writing anything.
+
 ## Paths, hosts and config: classify before you write
 Raw evidence is saved verbatim *except* for what follows. Put every path, IP, hostname, URL, username, key and config value into exactly one category:
 
