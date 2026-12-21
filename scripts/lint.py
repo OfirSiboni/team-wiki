@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lint the wiki. Errors -> exit 1; warnings don't. --fast skips staleness/orphan checks."""
 import datetime
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -34,7 +35,7 @@ def parse(text):
                 raise ValueError(f"unterminated list: {ln!r}")
             fm[k] = [x.strip() for x in v[1:-1].split(",") if x.strip()]
         else:
-            fm[k] = v.strip("'\"")
+            fm[k] = v
     return fm, m.group(2)
 
 
@@ -47,13 +48,23 @@ def read(path, errs, rel):
 
 
 def check_sources(root, fm, rel, errs):
+    """Validate sources: every entry must resolve to a file inside raw/. Returns the existing paths."""
     src = fm.get("sources")
     if not isinstance(src, list) or not src:
         errs.append(f"{rel}: sources must be a non-empty list of raw/ paths")
-        return
-    for s in src:
-        if not s.startswith("raw/") or not (root / s).is_file():
-            errs.append(f"{rel}: source not found: {s}")
+        return []
+    raw, ok = (root / "raw").resolve(), []
+    for x in src:
+        p = (root / x).resolve()
+        if x.startswith("raw/") and raw in p.parents and p.is_file():
+            ok.append(p)
+        else:
+            errs.append(f"{rel}: source not found (must be a file inside raw/): {x}")
+    return ok
+
+
+def slug(h):
+    return re.sub(r"[^a-z0-9 -]", "", h.lower()).strip().replace(" ", "-")
 
 
 def lint(root=ROOT, fast=False, today=None):
@@ -66,8 +77,16 @@ def lint(root=ROOT, fast=False, today=None):
         if not (wiki / f).is_file():
             errs.append(f"wiki/{f}: missing")
 
+    # --- nothing may hide in wiki/ outside the known layout
+    for p in sorted(wiki.rglob("*")):
+        parts = p.relative_to(wiki).parts
+        known = (len(parts) == 1 and p.name in ("GLOSSARY.md", "index.md", "log.md")) or \
+                (len(parts) == 2 and parts[0] in PAGE_DIRS and p.suffix == ".md")
+        if p.is_file() and not known and p.name != ".gitkeep":
+            errs.append(f"{rp(p)}: unexpected file in wiki/ (allowed: GLOSSARY/index/log + {'/'.join(PAGE_DIRS)}/*.md)")
+
     # --- wiki pages
-    pages, names, bodies = {}, {}, {}  # stem -> path / names: stem|alias(lower) -> stem
+    pages, names, bodies, heads = {}, {}, {}, {}  # names: stem|alias (lower) -> stem
     for d in PAGE_DIRS:
         for p in sorted((wiki / d).glob("*.md")):
             r = rp(p)
@@ -79,6 +98,7 @@ def lint(root=ROOT, fast=False, today=None):
                 errs.append(f"{r}: duplicate page name '{p.stem}'")
             pages[p.stem] = p
             bodies[p.stem] = body
+            heads[p.stem] = {slug(h) for h in re.findall(r"^#{1,6}\s+(.*)$", body, re.M)}
             names[p.stem.lower()] = p.stem
             if fm.get("status") not in STATUS:
                 errs.append(f"{r}: status must be one of {sorted(STATUS)}")
@@ -88,28 +108,45 @@ def lint(root=ROOT, fast=False, today=None):
                 errs.append(f"{r}: aliases must be a list (may be empty: [])")
             else:
                 for a in fm["aliases"]:
-                    names[a.lower()] = p.stem
+                    if names.setdefault(a.lower(), p.stem) != p.stem:
+                        errs.append(f"{r}: alias '{a}' already used by [[{names[a.lower()]}]]")
+            if fm.get("status") == "verified" and not fm.get("verified_by"):
+                errs.append(f"{r}: verified pages need verified_by (the human reviewer)")
             check_sources(root, fm, r, errs)
             try:
                 lv = datetime.date.fromisoformat(fm.get("last_verified", ""))
+                if lv > today:
+                    errs.append(f"{r}: last_verified {lv} is in the future")
                 if not fast and (today - lv).days > STALE_DAYS:
                     warns.append(f"{r}: last_verified {lv} is over {STALE_DAYS} days old")
             except ValueError:
                 errs.append(f"{r}: last_verified must be YYYY-MM-DD")
 
     # --- links + orphans
+    def resolve(tgt):
+        """-> (stem or None, error or None). Special pages resolve to (None, None)."""
+        t, _, frag = tgt.split("|")[0].partition("#")
+        t = t.strip()
+        if t in SPECIAL:
+            return None, None
+        stem = names.get(t.lower())
+        if not stem:
+            return None, "broken link"
+        if frag and slug(frag) not in heads[stem]:
+            return stem, f"no heading '#{frag}'"
+        return stem, None
+
     inbound = {s: 0 for s in pages}
     gloss = wiki / "GLOSSARY.md"
-    sources = {s: bodies[s] for s in pages}
+    sources = dict(bodies)
     for f in ("GLOSSARY", "index", "log"):
         if (wiki / f"{f}.md").is_file():
             sources[f] = (wiki / f"{f}.md").read_text(encoding="utf-8")
     for src, text in sources.items():
         for tgt in LINK.findall(text):
-            t = tgt.split("#")[0].split("|")[0].strip()
-            stem = names.get(t.lower())
-            if stem is None and t not in SPECIAL:
-                errs.append(f"{src}: broken link [[{tgt}]]")
+            stem, err = resolve(tgt)
+            if err:
+                errs.append(f"{src}: {err} [[{tgt}]]")
             elif stem and src not in ("index", "log") and stem != src:
                 inbound[stem] += 1
     if not fast:
@@ -117,13 +154,13 @@ def lint(root=ROOT, fast=False, today=None):
             if n == 0:
                 warns.append(f"{rp(pages[s])}: orphan (nothing links to it)")
 
-    # --- glossary: every entry needs a link that resolves to a page
+    # --- glossary: every entry needs links that resolve to existing pages (and headings)
     if gloss.is_file():
         for i, ln in enumerate(gloss.read_text(encoding="utf-8").splitlines(), 1):
             if ln.startswith("- **"):
-                links = [x.split("#")[0].strip().lower() for x in LINK.findall(ln)]
-                if not links or not all(names.get(x) for x in links):
-                    errs.append(f"wiki/GLOSSARY.md:{i}: entry has no link to an existing page")
+                rs = [resolve(x) for x in LINK.findall(ln)]
+                if not rs or any(e or not st for st, e in rs):
+                    errs.append(f"wiki/GLOSSARY.md:{i}: entry needs [[links]] to existing pages/headings")
 
     # --- inbox
     for p in sorted((root / "_inbox").glob("*.md")):
@@ -133,22 +170,34 @@ def lint(root=ROOT, fast=False, today=None):
         got = read(p, errs, r)
         if not got:
             continue
-        fm = got[0]
+        fm, body = got
         if fm.get("type") not in TYPES:
             errs.append(f"{r}: type must be one of {sorted(TYPES)}")
-        if not fm.get("target", "").startswith("wiki/"):
-            errs.append(f"{r}: target must start with wiki/")
+        if not posixpath.normpath(fm.get("target", "")).startswith("wiki/"):
+            errs.append(f"{r}: target must be inside wiki/")
         if not fm.get("author"):
             errs.append(f"{r}: author required")
         if fm.get("confidence") not in CONF:
             errs.append(f"{r}: confidence must be one of {sorted(CONF)}")
         elif fm["confidence"] == "inferred":
             warns.append(f"{r}: confidence=inferred (review rejects by default)")
-        check_sources(root, fm, r, errs)
+        cited = check_sources(root, fm, r, errs)
+        if fm.get("confidence") in ("observed", "told"):  # evidence must be quoted verbatim
+            quotes = [x[2:].strip() for x in body.splitlines() if x.startswith("> ")]
+            hay = [" ".join(c.read_text(encoding="utf-8").split()) for c in cited]
+            if not quotes:
+                errs.append(f"{r}: observed/told entries must quote evidence as '> ...' lines")
+            for q in quotes:
+                if not any(" ".join(q.split()) in h for h in hay):
+                    errs.append(f"{r}: quoted evidence not found verbatim in cited sources: {q[:60]!r}")
 
     # --- raw
-    for p in sorted((root / "raw").rglob("*.md")):
+    for p in sorted(x for x in (root / "raw").rglob("*") if x.is_file()):
         r = rp(p)
+        if p.suffix != ".md":
+            if p.name != ".gitkeep":
+                errs.append(f"{r}: raw/ holds .md files only")
+            continue
         m = FNAME.match(p.name)
         parts = p.relative_to(root / "raw").parts
         if not m or len(parts) != 3 or parts[:2] != (m.group(1), m.group(2)):

@@ -2,6 +2,7 @@
 status: verified
 sources: [raw/2026/12/20261203T101500Z-dana-scheduler-config-dump.md, raw/2026/12/20261210T143000Z-claude-nightly-queue-status-output.md]
 last_verified: 2026-12-12
+verified_by: dana
 owner_team: platform-demo
 aliases: [scheduler, acme]
 ---

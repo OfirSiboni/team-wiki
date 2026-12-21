@@ -36,4 +36,8 @@ python3 scripts/build_index.py
 ```
 
 ## Known limits
-The guard hook covers the Write/Edit/MultiEdit tools only. A shell redirect (`echo >> wiki/x.md`) bypasses it. Backstops: the pre-commit hook (secrets, lint, raw immutability) and human review of every merge. Treat pull-request review as the real gate.
+- The guard hook covers the Write/Edit/MultiEdit/NotebookEdit tools only. A shell redirect (`echo >> wiki/x.md`) bypasses it.
+- Backstop: pre-commit refuses staged changes to `wiki/`, `scripts/`, `hooks/`, `skills/`, `templates/` and the top-level docs unless `WIKI_MAINTAINER=1`, plus secrets, lint errors and `raw/` edits. Anyone can still set that variable or use `--no-verify`, so it stops accidents and careless agents, not a determined person.
+- The real gate is human review of every pull request: require a maintainer to approve any PR that touches `wiki/`.
+- Lint proves a quoted evidence line exists in the cited raw file; it cannot prove the raw file itself is genuine. Reviewers should re-run the command when a claim matters (wiki-review flags self-attested evidence).
+- The secret scan is regex-based; it is a net, not a guarantee. `python3 scripts/secret_scan.py --all` rescans everything tracked.

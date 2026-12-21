@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate wiki/index.md (deterministic: no timestamps, sorted)."""
+import sys
+import textwrap
+
 from lint import PAGE_DIRS, ROOT, parse
 
 out = ["# Wiki index", "",
@@ -8,9 +11,13 @@ out = ["# Wiki index", "",
 for d in PAGE_DIRS:
     out += [f"## {d}", ""]
     for p in sorted((ROOT / "wiki" / d).glob("*.md")):
-        fm, body = parse(p.read_text(encoding="utf-8"))
+        try:
+            fm, body = parse(p.read_text(encoding="utf-8"))
+            meta = f"{fm['status']}, {fm['owner_team']}"
+        except (ValueError, KeyError) as e:
+            sys.exit(f"{p}: cannot index ({e}); run scripts/lint.py")
         line = next((x for x in body.splitlines() if x.strip() and not x.startswith("#")), "")
-        out.append(f"- [[{p.stem}]] ({fm['status']}, {fm['owner_team']}): {line.strip()[:100]}")
+        out.append(f"- [[{p.stem}]] ({meta}): {textwrap.shorten(line, 110, placeholder='…')}")
     out.append("")
 (ROOT / "wiki" / "index.md").write_text("\n".join(out), encoding="utf-8")
 print("wrote wiki/index.md")

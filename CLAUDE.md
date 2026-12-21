@@ -13,23 +13,24 @@ Wrong-but-plausible claims are the main risk, so: every claim traces to evidence
 | `templates/` | `raw.md`, `inbox-entry.md`, `page.md` | maintainers |
 | `skills/` | wiki-query, wiki-capture, wiki-ingest, wiki-review, wiki-lint | maintainers |
 
-`<ts>` = `date -u +%Y%m%dT%H%M%SZ`. `<author>` = `$WIKI_AUTHOR`, else your agent name (e.g. `claude-nightly`), else the human's short name. Lowercase, `a-z0-9-` only.
+`<ts>` = `date -u +%Y%m%dT%H%M%SZ`. `<author>` = `$WIKI_AUTHOR`, else your agent name (e.g. `claude-nightly`), else the human's short name. Lowercase, `a-z0-9-` only. If `WIKI_AUTHOR` is unset use `agent`. If the file name already exists (same second), change the slug; never overwrite.
 
 ## Rules (you, the agent, must follow these)
 1. **Read before acting.** Before anything internal, read `wiki/GLOSSARY.md` and `grep -ri <term> wiki/`. If a term is unknown, say so. Never guess what an internal term means.
-2. **Write only new files in `raw/` and `_inbox/`.** Never edit anything in `wiki/` unless you are running wiki-review *with a human present*. Never edit or delete an existing `raw/` file. A hook enforces both; if it blocks you, do not work around it.
+2. **Write only new files in `raw/` and `_inbox/`.** Never edit anything in `wiki/` (or `scripts/`, `hooks/`, `skills/`, `templates/`, top-level docs) unless you are running wiki-review *with a human present*. Never edit or delete an existing `raw/` file. You may fix your own pending `_inbox/` entry from this session, never anyone else's. A hook enforces this; if it blocks you, do not work around it.
 3. **Every claim traces to a `raw/` file.** Prefer observed evidence (real command output) over recollection. If you only remember or infer something, say so with `confidence: inferred`.
 4. **`draft` pages are hints, not facts.** When you rely on a page, say which one and whether it is `draft` or `verified`.
 5. **No secrets, no personal data.** Never write credentials, tokens, keys, passwords, hostnames that embed secrets, or personal data. Redact (`<redacted>`) *before* saving to `raw/`. Set `redacted: true` only if you actually checked.
 6. **One file per contribution.** Never append to a shared file (the only exception is `wiki/log.md` during review). This is what prevents merge conflicts.
 
 ## Frontmatter (strict; `scripts/lint.py` enforces it)
-Only `key: value` and `key: [a, b]` are supported (no nesting, no multi-line values).
+Only `key: value` and `key: [a, b]` are supported (no nesting, no multi-line values, no quotes: `redacted: "true"` is rejected).
 
 **wiki pages** (`wiki/{systems,concepts,howto}/*.md`):
 ```
 status: draft|verified      sources: [raw/2026/12/<file>.md]     last_verified: YYYY-MM-DD
 owner_team: <team>          aliases: [alt-name, ...]             # [] if none
+verified_by: <reviewer>     # required when status is verified
 ```
 **inbox entries**:
 ```
@@ -39,7 +40,7 @@ sources: [raw/...]          # required, must exist
 author: <human or agent-name>
 confidence: observed|told|inferred
 ```
-`observed` = you saw it in output you saved to raw/. `told` = a person said it (name them in the raw file). `inferred` = you concluded it; review rejects these by default.
+`observed` = you saw it in output you saved to raw/. `observed`/`told` entries must quote the evidence as `> ` lines **verbatim** from a cited raw file; lint checks the quote is really there. `told` = a person said it (name them in the raw file). `inferred` = you concluded it; review rejects these by default.
 
 **raw files**: `author`, `captured` (YYYY-MM-DD), `kind` (command-output|session-excerpt|document), `redacted: true`.
 

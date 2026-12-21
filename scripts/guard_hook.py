@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse hook (Write|Edit|MultiEdit). Exit 2 = block, message on stderr.
-- wiki/ is writable only when WIKI_MAINTAINER=1.
-- an existing raw/ file is never writable (immutable).
+"""Claude Code PreToolUse hook (Write|Edit|MultiEdit|NotebookEdit). Exit 2 = block, message on stderr.
+- an existing raw/ file is never writable (immutable), even for maintainers.
+- wiki/, scripts/, hooks/, skills/, templates/ and the top-level docs are writable only when WIKI_MAINTAINER=1.
+- an existing _inbox/ file may only be edited by its own author (frontmatter author == $WIKI_AUTHOR), unless maintainer.
 - anything outside $WIKI_ROOT is untouched."""
 import json
 import os
+import re
 import sys
+
+PROTECTED = {"wiki", "scripts", "hooks", "skills", "templates", "CLAUDE.md", "AGENTS.md", "README.md"}
 
 
 def check(payload, env):
@@ -19,12 +23,17 @@ def check(payload, env):
     if path != root and not path.startswith(root + os.sep):
         return 0, ""
     rel = os.path.relpath(path, root)
-    if rel.startswith("raw" + os.sep) and os.path.exists(path):
+    top, maint = rel.split(os.sep)[0], env.get("WIKI_MAINTAINER") == "1"
+    if top == "raw" and os.path.exists(path):
         return 2, f"BLOCKED: {rel} is in raw/, which is immutable. Create a NEW file in raw/ instead."
-    if rel.startswith("wiki" + os.sep) and env.get("WIKI_MAINTAINER") != "1":
-        return 2, (f"BLOCKED: {rel} is curated wiki content; agents may not edit it. "
+    if top in PROTECTED and not maint:
+        return 2, (f"BLOCKED: {rel} is curated/maintained content; agents may not edit it. "
                    "Write your proposed change as a new file in _inbox/ "
                    "(see templates/inbox-entry.md), citing evidence in raw/.")
+    if top == "_inbox" and os.path.isfile(path) and not maint:
+        m = re.search(r"^author:\s*(.+?)\s*$", open(path, encoding="utf-8", errors="replace").read(), re.M)
+        if env.get("WIKI_AUTHOR") and (not m or m.group(1) != env["WIKI_AUTHOR"]):
+            return 2, f"BLOCKED: {rel} belongs to another author. Create your own _inbox/ file instead."
     return 0, ""
 
 

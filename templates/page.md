@@ -2,6 +2,7 @@
 status: draft
 sources: [raw/YYYY/MM/<file>.md]
 last_verified: YYYY-MM-DD
+verified_by:
 owner_team: <team>
 aliases: []
 ---

@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Installed by scripts/install.sh. Blocks secrets, raw/ edits, and lint errors.
+# Installed by scripts/install.sh. Blocks secrets, raw/ edits, unreviewed wiki/ edits, and lint errors.
 set -e
 root=$(git rev-parse --show-toplevel)
 changed=$(git diff --cached --name-status --diff-filter=MDR -- raw/)
 if [ -n "$changed" ]; then
   echo "raw/ is immutable; these staged changes are not allowed:"; echo "$changed"; exit 1
+fi
+if [ "${WIKI_MAINTAINER:-}" != 1 ]; then
+  prot=$(git diff --cached --name-only -- wiki/ scripts/ hooks/ skills/ templates/ CLAUDE.md AGENTS.md README.md)
+  if [ -n "$prot" ]; then
+    echo "These paths change only through maintainer review (WIKI_MAINTAINER=1, see wiki-review):"; echo "$prot"
+    echo "Contribute new files in raw/ and _inbox/ instead."; exit 1
+  fi
 fi
 python3 "$root/scripts/secret_scan.py" --staged
 python3 "$root/scripts/lint.py" --fast

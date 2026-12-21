@@ -35,17 +35,16 @@ done
 
 # 3 + 4. ~/.claude/CLAUDE.md block and settings.json hook (python json, backup before any change)
 python3 - "$mode" "$ROOT" "$WIKI_ROOT" "$CLAUDE_DIR" <<'PY'
-import json, os, re, shutil, sys, time
+import json, os, re, shutil, sys
 mode, root, wroot, cdir = sys.argv[1:]
 say = lambda m: print("  " + m)
-stamp = time.strftime("%Y%m%d%H%M%S")
 
 def write(path, new):
     old = open(path).read() if os.path.exists(path) else None
     if old == new:
         return False
-    if old is not None:
-        shutil.copy(path, f"{path}.bak-{stamp}")
+    if old is not None and not os.path.exists(path + ".pre-team-wiki"):
+        shutil.copy(path, path + ".pre-team-wiki")  # one backup: the file as it was before first install
     open(path, "w").write(new)
     return True
 
@@ -74,8 +73,8 @@ except ValueError:
 pre = s.setdefault("hooks", {}).setdefault("PreToolUse", [])
 pre[:] = [e for e in pre if not any("guard_hook.py" in h.get("command", "") for h in e.get("hooks", []))]
 if mode == "install":
-    pre.append({"matcher": "Write|Edit|MultiEdit",
-                "hooks": [{"type": "command", "command": f"python3 {root}/scripts/guard_hook.py"}]})
+    pre.append({"matcher": "Write|Edit|MultiEdit|NotebookEdit",
+                "hooks": [{"type": "command", "command": f'python3 "{root}/scripts/guard_hook.py"'}]})
 if not pre:
     del s["hooks"]["PreToolUse"]
 if not s["hooks"]:
@@ -83,14 +82,17 @@ if not s["hooks"]:
 say(("updated " if write(p, json.dumps(s, indent=2) + "\n") else "unchanged ") + p)
 PY
 
-# 5. git pre-commit hook
-if [ -d "$ROOT/.git" ]; then
-  hook="$ROOT/.git/hooks/pre-commit"; mkdir -p "$ROOT/.git/hooks"
+# 5. git pre-commit hook (honors worktrees and core.hooksPath)
+if hookdir=$(git -C "$ROOT" rev-parse --git-path hooks 2>/dev/null); then
+  case "$hookdir" in /*) ;; *) hookdir="$ROOT/$hookdir";; esac
+  hook="$hookdir/pre-commit"; mkdir -p "$hookdir"
   if [ $mode = install ]; then
     if [ -e "$hook" ] && [ ! -L "$hook" ]; then mv "$hook" "$hook.bak"; say "backed up existing pre-commit to $hook.bak"; fi
-    ln -sfn ../../hooks/pre-commit "$hook"; say "installed $hook"
-  elif [ -L "$hook" ] && [ "$(readlink "$hook")" = "../../hooks/pre-commit" ]; then
+    ln -sfn "$ROOT/hooks/pre-commit" "$hook"; say "installed $hook"
+  elif [ -L "$hook" ] && [ "$(readlink "$hook")" = "$ROOT/hooks/pre-commit" ]; then
     rm "$hook"; say "removed $hook"
   fi
+else
+  say "SKIP pre-commit: $ROOT is not a git checkout"
 fi
 echo "done."

@@ -6,12 +6,12 @@ Start with [[GLOSSARY]]. Pages marked *draft* are hints, not facts.
 
 ## systems
 
-- [[acme-scheduler]] (verified, platform-demo): Fictional demo job scheduler: runs queued jobs on workers using time-limited leases, with a dead-let
+- [[acme-scheduler]] (verified, platform-demo): Fictional demo job scheduler: runs queued jobs on workers using time-limited leases, with a dead-letter queue…
 
 ## concepts
 
-- [[job-lease]] (draft, platform-demo): A time-limited claim a worker holds on a running job in [[acme-scheduler]]; if the lease expires the
+- [[job-lease]] (draft, platform-demo): A time-limited claim a worker holds on a running job in [[acme-scheduler]]; if the lease expires the job can…
 
 ## howto
 
-- [[restart-acme-scheduler-worker]] (draft, platform-demo): Drain and restart one queue's worker without dropping running jobs. Draft: seen once, not yet repeat
+- [[restart-acme-scheduler-worker]] (draft, platform-demo): Drain and restart one queue's worker without dropping running jobs. Draft: seen once, not yet repeated by a…
