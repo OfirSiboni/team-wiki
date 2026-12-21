@@ -20,8 +20,19 @@ Wrong-but-plausible claims are the main risk, so: every claim traces to evidence
 2. **Write only new files in `raw/` and `_inbox/`.** Never edit anything in `wiki/` (or `scripts/`, `hooks/`, `skills/`, `templates/`, top-level docs) unless you are running wiki-review *with a human present*. Never edit or delete an existing `raw/` file. You may fix your own pending `_inbox/` entry from this session, never anyone else's. A hook enforces this; if it blocks you, do not work around it.
 3. **Every claim traces to a `raw/` file.** Prefer observed evidence (real command output) over recollection. If you only remember or infer something, say so with `confidence: inferred`.
 4. **`draft` pages are hints, not facts.** When you rely on a page, say which one and whether it is `draft` or `verified`.
-5. **No secrets, no personal data.** Never write credentials, tokens, keys, passwords, hostnames that embed secrets, or personal data. Redact (`<redacted>`) *before* saving to `raw/`. Set `redacted: true` only if you actually checked.
+5. **No secrets, no personal data.** Never write credentials, tokens, keys, passwords, hostnames that embed secrets, or personal data. Redact (`<redacted>`) *before* saving to `raw/`. Set `redacted: true` only if you actually checked. Classify every path, host, URL and config value first (next section).
 6. **One file per contribution.** Never append to a shared file (the only exception is `wiki/log.md` during review). This is what prevents merge conflicts.
+
+## Paths, hosts and config: classify before you write
+Raw evidence is saved verbatim *except* for what follows. Put every path, IP, hostname, URL, username, key and config value into exactly one category:
+
+1. **Local-only**: belongs to one person's own tooling or environment (a personal VM's IP, your venv path, `/home/<you>/...`, your editor or shell config, your scratch dirs). **Leave it out entirely**: not in `raw/`, `_inbox/` or `wiki/`. If it sits inside command output you must save, replace that part with `<local>` (or drop the line).
+2. **Single installation of a system**: true for one deployment, not for the system in general (a custom install directory, this site's hostname, an API key, a license or account id). **Redact and generalize**: say what it *is*, not what it was. `/srv/acme-prod-3/` becomes `<install-dir>`; a real key becomes `<generate an API key>`; the site's host becomes `<scheduler-host>`. Keep the placeholder name consistent within a file.
+3. **Global**: the same on every installation, or part of the platform (`/etc/passwd`, the vendor's default `/opt/acme/bin`, documented ports, public or standard URLs, default config keys and values). **Keep verbatim**; this is the useful evidence.
+
+Rules of thumb: if a stranger running the same product would see the same string, it's global. If it changes per site, it's category 2. If it only exists because of how *you* work, it's category 1. A default value in a vendor doc is global; the value someone configured is category 2.
+
+**If you cannot tell which category, ask the user**, naming the exact string and the two categories you are torn between. Do not guess and do not save it in the meantime. When no human can answer (headless run): treat it as category 1 (leave it out), and file a `type: question` inbox entry that describes the situation *without* the string itself, so a maintainer can decide.
 
 ## Frontmatter (strict; `scripts/lint.py` enforces it)
 Only `key: value` and `key: [a, b]` are supported (no nesting, no multi-line values, no quotes: `redacted: "true"` is rejected).
