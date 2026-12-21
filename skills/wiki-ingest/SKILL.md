@@ -5,7 +5,7 @@ description: Turn a dropped document, pasted text, or command output into a raw/
 
 Wiki root: `$WIKI_ROOT`. Write only new files in `raw/` and `_inbox/`.
 
-1. Read the material. Redact secrets and personal data (`<redacted>`) and classify every path/host/URL/config value per "Paths, hosts and config" in `$WIKI_ROOT/CLAUDE.md` (local-only: leave out; single installation: generalize to a placeholder; global: keep; unsure: ask the user, or headless: leave out and file a `question` entry). Then save it as `raw/YYYY/MM/<ts>-<author>-<slug>.md` from `templates/raw.md`. Keep the content verbatim apart from redaction; large docs: keep the relevant sections, say what was cut in the Context line.
+1. Read the material. Redact secrets and personal data (`<redacted>`) and classify every path/host/URL/config value per "Paths, hosts and config" in `$WIKI_ROOT/CLAUDE.md` (local-only: leave out; single installation: generalize to a placeholder; global: keep; unsure: ask the user, or headless: generalize to a placeholder and file a `question` entry). Then save it as `raw/YYYY/MM/<ts>-<author>-<slug>.md` from `templates/raw.md`. Keep the content verbatim apart from redaction; large docs: keep the relevant sections, say what was cut in the Context line.
 2. Compare with the wiki (`GLOSSARY.md`, grep `wiki/`). For each new or conflicting fact, draft an inbox entry (`new-page`, `update`, `glossary`, or `contradiction`) per `templates/inbox-entry.md`, citing the raw file you just created. Unknown terms become `type: question` entries.
 3. `confidence: observed` for what the document literally shows, `told` for second-hand statements. Do not add your own inferences.
 4. Run `scripts/lint.py --fast` and `scripts/secret_scan.py` on the new files. List what you created.

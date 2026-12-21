@@ -32,7 +32,7 @@ Raw evidence is saved verbatim *except* for what follows. Put every path, IP, ho
 
 Rules of thumb: if a stranger running the same product would see the same string, it's global. If it changes per site, it's category 2. If it only exists because of how *you* work, it's category 1. A default value in a vendor doc is global; the value someone configured is category 2.
 
-**If you cannot tell which category, ask the user**, naming the exact string and the two categories you are torn between. Do not guess and do not save it in the meantime. When no human can answer (headless run): treat it as category 1 (leave it out), and file a `type: question` inbox entry that describes the situation *without* the string itself, so a maintainer can decide.
+**If you cannot tell which category, ask the user**, naming the exact string and the two categories you are torn between. Do not guess and do not save it in the meantime. When no human can answer (headless run): treat it as category 2: replace it with a descriptive placeholder (`<install-dir>`, `<scheduler-host>`), and file a `type: question` inbox entry saying which placeholder stands for an unclassified value (describe it; never include the string itself), so a maintainer can decide whether it is local-only or global.
 
 ## Frontmatter (strict; `scripts/lint.py` enforces it)
 Only `key: value` and `key: [a, b]` are supported (no nesting, no multi-line values, no quotes: `redacted: "true"` is rejected).
