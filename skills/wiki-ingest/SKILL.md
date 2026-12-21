@@ -1,0 +1,11 @@
+---
+name: wiki-ingest
+description: Turn a dropped document, pasted text, or command output into a raw/ evidence file plus draft inbox entries.
+---
+
+Wiki root: `$WIKI_ROOT`. Write only new files in `raw/` and `_inbox/`.
+
+1. Read the material. Redact secrets and personal data (`<redacted>`), then save it as `raw/YYYY/MM/<ts>-<author>-<slug>.md` from `templates/raw.md`. Keep the content verbatim apart from redaction; large docs: keep the relevant sections, say what was cut in the Context line.
+2. Compare with the wiki (`GLOSSARY.md`, grep `wiki/`). For each new or conflicting fact, draft an inbox entry (`new-page`, `update`, `glossary`, or `contradiction`) per `templates/inbox-entry.md`, citing the raw file you just created. Unknown terms become `type: question` entries.
+3. `confidence: observed` for what the document literally shows, `told` for second-hand statements. Do not add your own inferences.
+4. Run `scripts/lint.py --fast` and `scripts/secret_scan.py` on the new files. List what you created.
