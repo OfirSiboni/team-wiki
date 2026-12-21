@@ -22,6 +22,7 @@ Wrong-but-plausible claims are the main risk, so: every claim traces to evidence
 4. **`draft` pages are hints, not facts.** When you rely on a page, say which one and whether it is `draft` or `verified`.
 5. **No secrets, no personal data.** Never write credentials, tokens, keys, passwords, hostnames that embed secrets, or personal data. Redact (`<redacted>`) *before* saving to `raw/`. Set `redacted: true` only if you actually checked. Classify every path, host, URL and config value first (next section).
 6. **One file per contribution.** Never append to a shared file (the only exception is `wiki/log.md` during review). This is what prevents merge conflicts.
+7. **Offer to ship what you wrote.** After you create any new `raw/` or `_inbox/` file, list the new files and **ask the user** whether to commit, pull and push them (per the team's git workflow). Do it only on a yes; never push on your own. Typical: `git add raw _inbox && git commit -m "wiki: <slug>" && git pull --rebase && git push`. Remind them to skim the files for secrets and local-only paths first. Headless runs: don't ask, leave the files uncommitted unless your task says otherwise.
 
 ## Paths, hosts and config: classify before you write
 Raw evidence is saved verbatim *except* for what follows. Put every path, IP, hostname, URL, username, key and config value into exactly one category:
