@@ -70,14 +70,25 @@ try:
     s = json.load(open(p)) if os.path.exists(p) else {}
 except ValueError:
     sys.exit(f"ERROR: {p} is not valid JSON; fix it and re-run (nothing changed there)")
-pre = s.setdefault("hooks", {}).setdefault("PreToolUse", [])
-pre[:] = [e for e in pre if not any("guard_hook.py" in h.get("command", "") for h in e.get("hooks", []))]
-if mode == "install":
-    pre.append({"matcher": "Write|Edit|MultiEdit|NotebookEdit",
-                "hooks": [{"type": "command", "command": f'python3 "{root}/scripts/guard_hook.py"'}]})
-if not pre:
-    del s["hooks"]["PreToolUse"]
-if not s["hooks"]:
+hooks = s.setdefault("hooks", {})
+
+def set_hook(event, marker, entry):
+    """Replace-or-remove our entry (found by `marker` in its command) so reruns never duplicate."""
+    lst = hooks.setdefault(event, [])
+    lst[:] = [e for e in lst if not any(marker in h.get("command", "") for h in e.get("hooks", []))]
+    if mode == "install":
+        lst.append(entry)
+    if not lst:
+        del hooks[event]
+
+set_hook("PreToolUse", "guard_hook.py",
+         {"matcher": "Write|Edit|MultiEdit|NotebookEdit",
+          "hooks": [{"type": "command", "command": f'python3 "{root}/scripts/guard_hook.py"'}]})
+# session start: fast-forward the wiki clone; offline/diverged/dirty just means "no update", never an error
+set_hook("SessionStart", "team-wiki-sync",
+         {"hooks": [{"type": "command", "timeout": 20,
+                     "command": f'git -C "{root}" pull --ff-only --quiet >/dev/null 2>&1 || true # team-wiki-sync'}]})
+if not hooks:
     del s["hooks"]
 say(("updated " if write(p, json.dumps(s, indent=2) + "\n") else "unchanged ") + p)
 PY

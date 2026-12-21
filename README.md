@@ -15,7 +15,7 @@ The demo content is a fictional system, `acme-scheduler`. Browse `wiki/GLOSSARY.
 ```bash
 ./scripts/install.sh              # --uninstall reverses it
 ```
-It sets `WIKI_ROOT`, links `skills/*` into `~/.claude/skills/`, adds a marked block to `~/.claude/CLAUDE.md`, merges the guard hook into `~/.claude/settings.json` (backup first), and installs the git pre-commit hook.
+It sets `WIKI_ROOT`, links `skills/*` into `~/.claude/skills/`, adds a marked block to `~/.claude/CLAUDE.md`, merges the guard hook and a session-start `git pull --ff-only` into `~/.claude/settings.json` (backup first), and installs the git pre-commit hook. The pull is silent and harmless if you are offline or have local changes; contributions are never pushed automatically (Claude asks first).
 
 ## Daily use
 - **Everyone:** use Claude normally. It reads the wiki before answering about internals. At the end of a session run `/wiki-capture`; it saves evidence and drafts inbox entries. Commit the new `raw/` + `_inbox/` files and push/PR them.
